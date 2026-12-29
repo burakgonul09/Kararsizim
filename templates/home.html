@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Kararsızım — Karar veremediğin konularda danış{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h1>Kararsızım</h1>
+    <p class="muted">
+      {% if user.is_authenticated %}
+        Hoş geldin, <strong>{{ user.username }}</strong>. Anket özellikleri bir sonraki fazda eklenecek.
+      {% else %}
+        Karar veremediğin konularda diğerlerine danış. Başlamak için giriş yapabilir veya kayıt olabilirsin.
+      {% endif %}
+    </p>
+  </section>
+{% endblock %}
