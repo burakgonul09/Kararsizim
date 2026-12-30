@@ -1,5 +1,6 @@
 """Django settings for Kararsızım project."""
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -76,12 +77,13 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-if DATABASE_URL:
+if DATABASE_URL and not (RUNNING_TESTS and DEBUG):
     db_config = dj_database_url.parse(
         DATABASE_URL,
         conn_max_age=0,
-        ssl_require=not DEBUG,
+        ssl_require=True,
     )
     if db_config.get("ENGINE") == "django.db.backends.postgresql":
         db_config["DISABLE_SERVER_SIDE_CURSORS"] = True
@@ -89,7 +91,7 @@ if DATABASE_URL:
         options.setdefault("prepare_threshold", None)
     DATABASES = {"default": db_config}
 else:
-    if not DEBUG:
+    if not DEBUG and not RUNNING_TESTS:
         raise ImproperlyConfigured(
             "DEBUG=False iken DATABASE_URL ortam değişkeni zorunludur."
         )
