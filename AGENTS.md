@@ -34,10 +34,12 @@ Kararsizim/
 ├── docs/kararsizim.md    # Tek kaynak proje dokümanı
 ├── config/               # settings.py, urls.py, wsgi.py, asgi.py
 ├── accounts/             # Özel User modeli, kayıt/giriş/çıkış, admin, testler
-├── templates/            # base.html, home.html, accounts/
-└── static/css/style.css
+├── polls/                # Poll ve Option modelleri, oluşturma/liste/detay/silme, admin, testler
+├── templates/            # base.html, accounts/, polls/
+└── static/
+    ├── css/style.css
+    └── js/               # poll_form.js, poll_detail.js
 ```
-*(Faz 2'de `polls/` uygulaması eklenecektir.)*
 
 ## 4. Sık kullanılan komutlar (Windows / PowerShell)
 Sanal ortamı aktive etmeden doğrudan `.venv` Python'ı ile çalıştır:
@@ -65,7 +67,7 @@ Sanal ortamı aktive etmeden doğrudan `.venv` Python'ı ile çalıştır:
 
 ## 6. Faz durumu
 - [x] **Faz 1 — İskelet ve üyelik:** Tamamlandı (`accounts` ilk migration uygulandı, `check` temiz, 9/9 test geçti).
-- [ ] **Faz 2 — Anketler:** Sıradaki adım (`Poll` ve `Option`, oluşturma, liste, detay, silme, `/anketlerim/`, admin).
-- [ ] **Faz 3 — Oylama**
+- [x] **Faz 2 — Anketler:** Tamamlandı (`polls` migration uygulandı, `check` temiz, toplam 21/21 test geçti).
+- [ ] **Faz 3 — Oylama:** Sıradaki adım (`Vote` modeli, imzalı çerez, oy endpoint'i, sonuç gösterimi, `vote.js`).
 - [ ] **Faz 4 — Arayüz**
 - [ ] **Faz 5 — Supabase ve Vercel**

@@ -1,10 +1,12 @@
 """URL configuration for Kararsızım project."""
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import TemplateView
+
+from polls.views import poll_list
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", TemplateView.as_view(template_name="home.html"), name="home"),
+    path("", poll_list, name="home"),
+    path("", include("polls.urls")),
     path("", include("accounts.urls")),
 ]

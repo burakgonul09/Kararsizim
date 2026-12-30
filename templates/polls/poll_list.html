@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Kararsızım — Tüm anketler{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>Anketler</h1>
+    <a href="{% url 'polls:create' %}" class="btn btn-primary">Anket oluştur</a>
+  </div>
+
+  {% if page_obj.object_list %}
+    <ul class="poll-list">
+      {% for poll in page_obj %}
+        <li class="card poll-card">
+          <h2 class="poll-title">
+            <a href="{% url 'polls:detail' poll.pk %}">{{ poll.question }}</a>
+          </h2>
+          <p class="poll-meta muted">
+            <span>{{ poll.owner.username }}</span>
+            <span aria-hidden="true">·</span>
+            <time datetime="{{ poll.created_at|date:'c' }}">{{ poll.created_at|date:"d.m.Y H:i" }}</time>
+            <span aria-hidden="true">·</span>
+            <span>{{ poll.options.all|length }} seçenek</span>
+          </p>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Sayfalama">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-ghost" href="?sayfa={{ page_obj.previous_page_number }}">Önceki</a>
+        {% endif %}
+        <span class="pagination-info muted">
+          Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+          <a class="btn btn-ghost" href="?sayfa={{ page_obj.next_page_number }}">Sonraki</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="card empty-state">
+      <p>Henüz anket yok. İlk kararsızlığını paylaş.</p>
+      <a href="{% url 'polls:create' %}" class="btn btn-primary">Anket oluştur</a>
+    </section>
+  {% endif %}
+{% endblock %}

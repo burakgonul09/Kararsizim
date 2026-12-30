@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Yeni anket — Kararsızım{% endblock %}
+
+{% block content %}
+  <section class="card form-card">
+    <h1>Yeni anket</h1>
+    <form method="post" novalidate id="poll-form" data-min-options="{{ min_options }}" data-max-options="{{ max_options }}">
+      {% csrf_token %}
+
+      <div class="form-field">
+        <label for="{{ form.question.id_for_label }}">{{ form.question.label }}</label>
+        {{ form.question }}
+        <p class="field-hint muted">5–200 karakter</p>
+        {% if form.question.errors %}
+          <ul class="field-errors" role="alert">
+            {% for error in form.question.errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <fieldset class="options-fieldset">
+        <legend>Seçenekler ({{ min_options }}–{{ max_options }} adet)</legend>
+        <p class="field-hint muted">Her seçenek 1–80 karakter. Boş satırlar kaydedilmez.</p>
+
+        <div id="options-container">
+          {% for value in form.option_values %}
+            <div class="option-row" data-option-row>
+              <label for="id_option_{{ forloop.counter }}" class="visually-hidden">
+                {{ forloop.counter }}. seçenek
+              </label>
+              <input
+                type="text"
+                name="options"
+                id="id_option_{{ forloop.counter }}"
+                value="{{ value }}"
+                maxlength="80"
+                placeholder="{{ forloop.counter }}. seçenek"
+              >
+              <button
+                type="button"
+                class="btn btn-ghost btn-remove-option"
+                data-remove-option
+                aria-label="{{ forloop.counter }}. seçeneği kaldır"
+                hidden
+              >Kaldır</button>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if form.non_field_errors %}
+          <ul class="field-errors" role="alert">
+            {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        <button type="button" class="btn btn-ghost" id="add-option-btn" hidden>
+          + Seçenek ekle
+        </button>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary btn-block">Anketi yayınla</button>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/poll_form.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Anketlerim — Kararsızım{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>Anketlerim</h1>
+    <a href="{% url 'polls:create' %}" class="btn btn-primary">Anket oluştur</a>
+  </div>
+
+  {% if page_obj.object_list %}
+    <ul class="poll-list">
+      {% for poll in page_obj %}
+        <li class="card poll-card">
+          <h2 class="poll-title">
+            <a href="{% url 'polls:detail' poll.pk %}">{{ poll.question }}</a>
+          </h2>
+          <p class="poll-meta muted">
+            <time datetime="{{ poll.created_at|date:'c' }}">{{ poll.created_at|date:"d.m.Y H:i" }}</time>
+            <span aria-hidden="true">·</span>
+            <span>{{ poll.options.all|length }} seçenek</span>
+          </p>
+          <details class="delete-confirm">
+            <summary class="btn btn-danger">Sil</summary>
+            <div class="delete-confirm-body">
+              <p>Bu anket kalıcı olarak silinecek. Emin misin?</p>
+              <form method="post" action="{% url 'polls:delete' poll.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Evet, sil</button>
+              </form>
+            </div>
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Sayfalama">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-ghost" href="?sayfa={{ page_obj.previous_page_number }}">Önceki</a>
+        {% endif %}
+        <span class="pagination-info muted">
+          Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+          <a class="btn btn-ghost" href="?sayfa={{ page_obj.next_page_number }}">Sonraki</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="card empty-state">
+      <p>Henüz hiç anket oluşturmadın.</p>
+      <a href="{% url 'polls:create' %}" class="btn btn-primary">İlk anketini oluştur</a>
+    </section>
+  {% endif %}
+{% endblock %}

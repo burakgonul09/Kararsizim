@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ poll.question }} — Kararsızım{% endblock %}
+
+{% block content %}
+  <article class="card poll-detail">
+    <p class="poll-meta muted">
+      <span>{{ poll.owner.username }}</span>
+      <span aria-hidden="true">·</span>
+      <time datetime="{{ poll.created_at|date:'c' }}">{{ poll.created_at|date:"d.m.Y H:i" }}</time>
+    </p>
+    <h1>{{ poll.question }}</h1>
+
+    <ol class="option-list">
+      {% for option in poll.options.all %}
+        <li class="option-item">{{ option.text }}</li>
+      {% endfor %}
+    </ol>
+
+    <div class="poll-actions">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        data-copy-url="{{ share_url }}"
+        id="copy-link-btn"
+      >Bağlantıyı kopyala</button>
+      <span id="copy-link-status" class="muted" role="status" aria-live="polite"></span>
+    </div>
+
+    {% if is_owner %}
+      <details class="delete-confirm">
+        <summary class="btn btn-danger">Anketi sil</summary>
+        <div class="delete-confirm-body">
+          <p>Bu anket kalıcı olarak silinecek. Emin misin?</p>
+          <form method="post" action="{% url 'polls:delete' poll.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Evet, kalıcı olarak sil</button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
+  </article>
+
+  <p class="back-link">
+    <a href="{% url 'home' %}">← Tüm anketlere dön</a>
+  </p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/poll_detail.js' %}"></script>
+{% endblock %}
