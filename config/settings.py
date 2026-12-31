@@ -79,7 +79,7 @@ ASGI_APPLICATION = "config.asgi.application"
 
 RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-if DATABASE_URL and not (RUNNING_TESTS and DEBUG):
+if DATABASE_URL and not RUNNING_TESTS:
     db_config = dj_database_url.parse(
         DATABASE_URL,
         conn_max_age=0,

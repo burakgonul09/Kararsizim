@@ -534,3 +534,10 @@ class AccessibilityTests(TestCase):
         )
         response = client.get(reverse("polls:detail", args=[poll.pk]))
         self.assertContains(response, "Senin seçimin: ")
+
+    def test_custom_404_page_renders_in_turkish(self):
+        with self.settings(DEBUG=False):
+            response = self.client.get("/bu-sayfa-yok/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Sayfa bulunamadı", status_code=404)
+        self.assertContains(response, "Ana sayfaya dön", status_code=404)

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sayfa bulunamadı — Kararsızım{% endblock %}
+
+{% block content %}
+  <section class="card empty-state error-state">
+    <p class="error-code" aria-hidden="true">404</p>
+    <h1>Sayfa bulunamadı</h1>
+    <p>Aradığın sayfa taşınmış, silinmiş ya da hiç var olmamış olabilir.</p>
+    <div class="error-actions">
+      <a href="{% url 'home' %}" class="btn btn-primary">Ana sayfaya dön</a>
+      <a href="{% url 'polls:create' %}" class="btn btn-ghost">Anket oluştur</a>
+    </div>
+  </section>
+{% endblock %}

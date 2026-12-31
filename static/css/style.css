@@ -121,8 +121,8 @@ a {
 
 .brand-logo {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
 }
 
@@ -807,4 +807,25 @@ a {
 input[aria-invalid="true"],
 textarea[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+/* Error pages (404) */
+.error-state .error-code {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(3rem, 10vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--primary);
+}
+
+.error-state h1 {
+  margin: 0 0 10px;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
