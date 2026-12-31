@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Kararsızım logosu">
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="#FFFFFF" stroke="#E5E2F2" stroke-width="2.5"/>
+  <!-- 3 playful choice bars evoking a poll & balanced indecision -->
+  <rect x="13" y="15" width="38" height="9" rx="4.5" fill="#EDE9FE"/>
+  <rect x="13" y="15" width="28" height="9" rx="4.5" fill="#7C3AED"/>
+  <rect x="13" y="28" width="38" height="9" rx="4.5" fill="#FCE7F3"/>
+  <rect x="13" y="28" width="20" height="9" rx="4.5" fill="#EC4899"/>
+  <rect x="13" y="41" width="38" height="9" rx="4.5" fill="#CCFBF1"/>
+  <rect x="13" y="41" width="32" height="9" rx="4.5" fill="#14B8A6"/>
+  <!-- Small decision spark dots -->
+  <circle cx="47.5" cy="19.5" r="2.2" fill="#F97316"/>
+  <circle cx="40.5" cy="32.5" r="2.2" fill="#0EA5E9"/>
+</svg>

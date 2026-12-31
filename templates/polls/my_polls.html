@@ -1,26 +1,33 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Anketlerim — Kararsızım{% endblock %}
 
 {% block content %}
   <div class="page-head">
-    <h1>Anketlerim</h1>
-    <a href="{% url 'polls:create' %}" class="btn btn-primary">Anket oluştur</a>
+    <div>
+      <h1>Anketlerim</h1>
+      <p class="page-subtitle muted">Paylaştığın anketleri burada görebilir ve silebilirsin.</p>
+    </div>
+    <a href="{% url 'polls:create' %}" class="btn btn-primary page-head-cta">Anket oluştur</a>
   </div>
 
   {% if page_obj.object_list %}
     <ul class="poll-list">
       {% for poll in page_obj %}
         <li class="card poll-card">
+          <div class="poll-dots" aria-hidden="true">
+            {% for option in poll.options.all %}
+              <span class="poll-dot" data-position="{{ option.position }}"></span>
+            {% endfor %}
+          </div>
           <h2 class="poll-title">
             <a href="{% url 'polls:detail' poll.pk %}">{{ poll.question }}</a>
           </h2>
           <p class="poll-meta muted">
             <time datetime="{{ poll.created_at|date:'c' }}">{{ poll.created_at|date:"d.m.Y H:i" }}</time>
-            <span aria-hidden="true">·</span>
-            <span>{{ poll.options.all|length }} seçenek</span>
-            <span aria-hidden="true">·</span>
-            <span>{{ poll.total_votes }} oy</span>
+            <span class="poll-meta-badge">{{ poll.options.all|length }} seçenek</span>
+            <span class="poll-meta-badge">{{ poll.total_votes }} oy</span>
           </p>
           <details class="delete-confirm">
             <summary class="btn btn-danger">Sil</summary>
@@ -51,6 +58,7 @@
     {% endif %}
   {% else %}
     <section class="card empty-state">
+      <img src="{% static 'img/logo.svg' %}" alt="" width="56" height="56" class="empty-logo">
       <p>Henüz hiç anket oluşturmadın.</p>
       <a href="{% url 'polls:create' %}" class="btn btn-primary">İlk anketini oluştur</a>
     </section>

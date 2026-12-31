@@ -24,6 +24,7 @@
     const visibleRows = getVisibleRows();
     visibleRows.forEach(function (row, index) {
       const num = index + 1;
+      row.dataset.position = String(num);
       const input = row.querySelector("input");
       const label = row.querySelector("label");
       const removeButton = row.querySelector("[data-remove-option]");

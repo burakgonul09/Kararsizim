@@ -41,14 +41,22 @@
     const list = document.createElement("ul");
     list.className = "result-list";
 
+    const fills = [];
+
     results.forEach(function (item) {
       const li = document.createElement("li");
       li.className = "result-item" + (item.is_selected ? " is-selected" : "");
+      const pos = Number(item.position);
+      if (pos >= 1 && pos <= 5) {
+        li.dataset.position = String(pos);
+      }
 
       const fill = document.createElement("div");
       fill.className = "result-fill";
       const safePercent = Math.max(0, Math.min(100, Number(item.percent) || 0));
-      fill.style.width = safePercent + "%";
+      // Start at 0% so CSS transition animates cleanly after voting
+      fill.style.width = "0%";
+      fills.push({ el: fill, percent: safePercent });
       li.appendChild(fill);
 
       const content = document.createElement("div");
@@ -58,11 +66,14 @@
       textSpan.className = "result-text";
       if (item.is_selected) {
         const check = document.createElement("span");
+        check.className = "result-check";
         check.setAttribute("aria-hidden", "true");
-        check.textContent = "✓ ";
+        check.textContent = "✓";
         textSpan.appendChild(check);
       }
-      textSpan.appendChild(document.createTextNode(String(item.text)));
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = String(item.text);
+      textSpan.appendChild(labelSpan);
       content.appendChild(textSpan);
 
       const statsSpan = document.createElement("span");
@@ -82,6 +93,24 @@
     resultsEl.appendChild(total);
 
     resultsEl.hidden = false;
+
+    const prefersReduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      fills.forEach(function (entry) {
+        entry.el.style.width = entry.percent + "%";
+      });
+    } else {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () {
+          fills.forEach(function (entry) {
+            entry.el.style.width = entry.percent + "%";
+          });
+        });
+      });
+    }
   }
 
   form.addEventListener("submit", function (event) {
