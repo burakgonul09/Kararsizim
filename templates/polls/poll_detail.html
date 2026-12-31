@@ -12,7 +12,8 @@
     </p>
     <h1>{{ poll.question }}</h1>
 
-    <div id="vote-error" class="field-errors" role="alert" hidden></div>
+    <div id="vote-error" class="field-errors" role="alert" tabindex="-1" hidden></div>
+    <p id="vote-status" class="visually-hidden" role="status"></p>
 
     {% if can_vote %}
       <form
@@ -47,7 +48,8 @@
     <section
       id="poll-results"
       class="poll-results"
-      aria-live="polite"
+      aria-label="Sonuçlar"
+      tabindex="-1"
       {% if not show_results %}hidden{% endif %}
     >
       {% if show_results %}
@@ -63,7 +65,7 @@
               <div class="result-fill" style="width: {{ item.percent }}%;"></div>
               <div class="result-content">
                 <span class="result-text">
-                  {% if item.is_selected %}<span class="result-check" aria-hidden="true">✓</span>{% endif %}
+                  {% if item.is_selected %}<span class="result-check" aria-hidden="true">✓</span><span class="visually-hidden">Senin seçimin: </span>{% endif %}
                   <span>{{ item.text }}</span>
                 </span>
                 <span class="result-stats">

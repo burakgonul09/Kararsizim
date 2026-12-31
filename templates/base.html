@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">İçeriğe geç</a>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="{% url 'home' %}">
@@ -36,7 +37,7 @@
     </div>
   </header>
 
-  <main class="container main-content">
+  <main id="main-content" class="container main-content" tabindex="-1">
     {% if messages %}
       <ul class="messages" role="status">
         {% for message in messages %}

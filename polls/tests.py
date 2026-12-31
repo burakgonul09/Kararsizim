@@ -454,3 +454,83 @@ class VoteTests(TestCase):
         self.assertContains(response, "2 oy")
         self.assertNotContains(response, "%100")
         self.assertNotContains(response, self.owner.email)
+
+
+class AccessibilityTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            email="a11y@example.com",
+            username="erisilebilir",
+            password="StrongPassword!42",
+        )
+        self.create_url = reverse("polls:create")
+
+    def _make_poll(self, question="Erişilebilirlik testi sorusu?"):
+        poll = Poll.objects.create(owner=self.owner, question=question)
+        Option.objects.create(poll=poll, text="Evet", position=1)
+        Option.objects.create(poll=poll, text="Hayır", position=2)
+        return poll
+
+    def test_skip_link_and_main_landmark_on_every_page(self):
+        poll = self._make_poll()
+        urls = [
+            reverse("polls:list"),
+            reverse("polls:detail", args=[poll.pk]),
+            reverse("accounts:login"),
+            reverse("accounts:register"),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'href="#main-content"')
+                self.assertContains(response, 'id="main-content"')
+                self.assertContains(response, '<html lang="tr">')
+
+    def test_question_error_is_linked_to_textarea(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            self.create_url,
+            {"question": "Ne?", "options": ["A", "B"]},
+        )
+        self.assertContains(response, 'id="id_question-errors"')
+        self.assertContains(response, 'aria-describedby="id_question-errors"')
+        self.assertContains(response, 'aria-invalid="true"')
+
+    def test_option_error_is_linked_to_option_inputs(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            self.create_url,
+            {"question": "Geçerli bir soru mu?", "options": ["Tek", "", ""]},
+        )
+        self.assertContains(response, 'id="options-errors"')
+        self.assertContains(response, 'aria-describedby="options-errors"')
+
+    def test_valid_form_has_no_invalid_markers(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(self.create_url)
+        self.assertNotContains(response, "aria-invalid")
+
+    def test_pagination_marks_current_page(self):
+        for i in range(12):
+            self._make_poll(question=f"Sayfalama sorusu {i:02d}?")
+        response = self.client.get(reverse("polls:list"))
+        self.assertContains(response, 'aria-current="page"')
+
+    def test_results_region_is_labelled_and_focusable(self):
+        poll = self._make_poll()
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("polls:detail", args=[poll.pk]))
+        self.assertContains(response, 'aria-label="Sonuçlar"')
+        self.assertContains(response, 'id="vote-status"')
+        self.assertContains(response, 'id="vote-error"')
+
+    def test_selected_result_has_text_alternative_to_checkmark(self):
+        poll = self._make_poll()
+        option = poll.options.first()
+        client = Client()
+        client.post(
+            reverse("polls:vote", args=[poll.pk]),
+            {"option": option.pk},
+        )
+        response = client.get(reverse("polls:detail", args=[poll.pk]))
+        self.assertContains(response, "Senin seçimin: ")

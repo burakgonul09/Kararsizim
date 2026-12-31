@@ -39,7 +39,7 @@
         {% if page_obj.has_previous %}
           <a class="btn btn-ghost" href="?sayfa={{ page_obj.previous_page_number }}">Önceki</a>
         {% endif %}
-        <span class="pagination-info muted">
+        <span class="pagination-info muted" aria-current="page">
           Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
         </span>
         {% if page_obj.has_next %}

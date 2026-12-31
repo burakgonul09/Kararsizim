@@ -15,7 +15,7 @@
         {{ form.question }}
         <p class="field-hint muted">5–200 karakter</p>
         {% if form.question.errors %}
-          <ul class="field-errors" role="alert">
+          <ul class="field-errors" id="{{ form.question.id_for_label }}-errors" role="alert">
             {% for error in form.question.errors %}
               <li>{{ error }}</li>
             {% endfor %}
@@ -41,6 +41,7 @@
                 value="{{ value }}"
                 maxlength="80"
                 placeholder="{{ forloop.counter }}. seçenek"
+                {% if form.non_field_errors %}aria-invalid="true" aria-describedby="options-errors"{% endif %}
               >
               <button
                 type="button"
@@ -54,7 +55,7 @@
         </div>
 
         {% if form.non_field_errors %}
-          <ul class="field-errors" role="alert">
+          <ul class="field-errors" id="options-errors" role="alert">
             {% for error in form.non_field_errors %}
               <li>{{ error }}</li>
             {% endfor %}

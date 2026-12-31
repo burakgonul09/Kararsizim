@@ -191,3 +191,28 @@ class AccountsTests(TestCase):
                 email="tek@example.com",
                 username="baska_user",
             )
+
+
+class AccountsAccessibilityTests(TestCase):
+    def test_register_error_is_linked_to_field(self):
+        User.objects.create_user(
+            email="var@example.com",
+            username="var_olan",
+            password="StrongPassword!42",
+        )
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "username": "yeni_kisi",
+                "email": "var@example.com",
+                "password": "StrongPassword!42",
+                "password_confirm": "StrongPassword!42",
+            },
+        )
+        self.assertContains(response, 'id="id_email-errors"')
+        self.assertContains(response, 'aria-describedby="id_email-errors"')
+        self.assertContains(response, 'aria-invalid="true"')
+
+    def test_login_page_without_errors_has_no_invalid_markers(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertNotContains(response, "aria-invalid")

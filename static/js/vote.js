@@ -2,6 +2,7 @@
   const form = document.getElementById("vote-form");
   const resultsEl = document.getElementById("poll-results");
   const errorEl = document.getElementById("vote-error");
+  const statusEl = document.getElementById("vote-status");
   const submitBtn = document.getElementById("vote-submit-btn");
 
   if (!form || !resultsEl) {
@@ -28,6 +29,12 @@
     }
     errorEl.textContent = "";
     errorEl.hidden = true;
+  }
+
+  function setStatus(message) {
+    if (statusEl) {
+      statusEl.textContent = message;
+    }
   }
 
   function renderResults(results, totalVotes) {
@@ -70,6 +77,11 @@
         check.setAttribute("aria-hidden", "true");
         check.textContent = "✓";
         textSpan.appendChild(check);
+
+        const srOnly = document.createElement("span");
+        srOnly.className = "visually-hidden";
+        srOnly.textContent = "Senin seçimin: ";
+        textSpan.appendChild(srOnly);
       }
       const labelSpan = document.createElement("span");
       labelSpan.textContent = String(item.text);
@@ -120,6 +132,9 @@
     const checked = form.querySelector("input[name='option']:checked");
     if (!checked) {
       showError("Lütfen bir seçenek seç.");
+      if (errorEl) {
+        errorEl.focus();
+      }
       return;
     }
 
@@ -151,18 +166,30 @@
         if (result.status === 200 && data.ok) {
           form.hidden = true;
           renderResults(data.results, data.total_votes);
+          setStatus("Oyun kaydedildi. Toplam " + Number(data.total_votes) + " oy.");
+          // The form disappears, so move keyboard/screen-reader focus to the results.
+          resultsEl.focus();
           return;
         }
         if (result.status === 409 && Array.isArray(data.results)) {
           form.hidden = true;
-          showError(data.error || "Bu ankete zaten oy verdin.");
           renderResults(data.results, data.total_votes);
+          showError(data.error || "Bu ankete zaten oy verdin.");
+          if (errorEl) {
+            errorEl.focus();
+          }
           return;
         }
         showError(data.error || "Oy gönderilemedi. Lütfen tekrar dene.");
+        if (errorEl) {
+          errorEl.focus();
+        }
       })
       .catch(function () {
         showError("Bağlantı hatası oluştu. Lütfen tekrar dene.");
+        if (errorEl) {
+          errorEl.focus();
+        }
       })
       .finally(function () {
         if (submitBtn) {

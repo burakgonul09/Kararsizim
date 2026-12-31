@@ -3,6 +3,8 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from config.form_a11y import ErrorAriaMixin
+
 User = get_user_model()
 
 
@@ -22,7 +24,7 @@ class LowercaseEmailField(forms.EmailField):
         return value.strip().lower() if value else value
 
 
-class RegisterForm(forms.ModelForm):
+class RegisterForm(ErrorAriaMixin, forms.ModelForm):
     """Registration form enforcing lowercase unique email/username and Django password checks."""
 
     password = forms.CharField(
@@ -122,7 +124,7 @@ class RegisterForm(forms.ModelForm):
         return user
 
 
-class LoginForm(forms.Form):
+class LoginForm(ErrorAriaMixin, forms.Form):
     """Email-based login form."""
 
     email = forms.EmailField(

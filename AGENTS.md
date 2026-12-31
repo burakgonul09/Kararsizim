@@ -70,5 +70,5 @@ Sanal ortamı aktive etmeden doğrudan `.venv` Python'ı ile çalıştır:
 - [x] **Faz 1 — İskelet ve üyelik:** Tamamlandı (`accounts` ilk migration uygulandı, `check` temiz, 9/9 test geçti).
 - [x] **Faz 2 — Anketler:** Tamamlandı (`polls` migration uygulandı, `check` temiz, toplam 21/21 test geçti).
 - [x] **Faz 3 — Oylama:** Tamamlandı (`Vote` modeli Supabase'e kuruldu, `check` temiz, toplam 34/34 test geçti).
-- [x] **Faz 4 — Arayüz:** Tamamlandı (`logo.svg`, Google Fonts, 5 renkli dolan oy çubuğu, `prefers-reduced-motion`, 360px mobil uyum; 34/34 test geçti).
+- [x] **Faz 4 — Arayüz:** Tamamlandı (`logo.svg`, Google Fonts, 5 renkli dolan oy çubuğu, `prefers-reduced-motion`, 360px mobil uyum, erişilebilirlik: "İçeriğe geç" bağlantısı, alan-hata bağlantısı, oy sonrası odak yönetimi, ≥3:1 form kenarlığı; 43/43 test geçti).
 - [ ] **Faz 5 — Supabase ve Vercel:** Sıradaki adım (Vercel yayını, `DEBUG=False`, `check --deploy`).

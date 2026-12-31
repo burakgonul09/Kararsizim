@@ -2,13 +2,15 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from config.form_a11y import ErrorAriaMixin
+
 from .models import Option, Poll
 
 MIN_OPTIONS = 2
 MAX_OPTIONS = 5
 
 
-class PollCreateForm(forms.Form):
+class PollCreateForm(ErrorAriaMixin, forms.Form):
     """Server-validated poll creation form supporting 2 to 5 options."""
 
     question = forms.CharField(
