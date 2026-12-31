@@ -12,11 +12,68 @@
     </p>
     <h1>{{ poll.question }}</h1>
 
-    <ol class="option-list">
-      {% for option in poll.options.all %}
-        <li class="option-item">{{ option.text }}</li>
-      {% endfor %}
-    </ol>
+    <div id="vote-error" class="field-errors" role="alert" hidden></div>
+
+    {% if can_vote %}
+      <form
+        id="vote-form"
+        method="post"
+        action="{% url 'polls:vote' poll.pk %}"
+        class="vote-form"
+      >
+        {% csrf_token %}
+        <fieldset class="vote-fieldset">
+          <legend class="visually-hidden">Bir seçenek belirle</legend>
+          <div class="option-list">
+            {% for option in poll.options.all %}
+              <label class="option-choice" for="id_option_{{ option.pk }}">
+                <input
+                  type="radio"
+                  name="option"
+                  id="id_option_{{ option.pk }}"
+                  value="{{ option.pk }}"
+                  required
+                >
+                <span>{{ option.text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <button type="submit" class="btn btn-primary btn-block" id="vote-submit-btn">Oy ver</button>
+      </form>
+    {% endif %}
+
+    <section
+      id="poll-results"
+      class="poll-results"
+      aria-live="polite"
+      {% if not show_results %}hidden{% endif %}
+    >
+      {% if show_results %}
+        {% if is_owner and not has_voted %}
+          <p class="muted results-note">Şu anki sonuçlar (anket sahibi olarak görüyorsun)</p>
+        {% elif has_voted %}
+          <p class="muted results-note">Sonuçlar</p>
+        {% endif %}
+
+        <ul class="result-list">
+          {% for item in results %}
+            <li class="result-item{% if item.is_selected %} is-selected{% endif %}">
+              <div class="result-fill" style="width: {{ item.percent }}%;"></div>
+              <div class="result-content">
+                <span class="result-text">
+                  {% if item.is_selected %}<span aria-hidden="true">✓ </span>{% endif %}{{ item.text }}
+                </span>
+                <span class="result-stats">
+                  %{{ item.percent }} ({{ item.votes }} oy)
+                </span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="total-votes muted">Toplam {{ total_votes }} oy</p>
+      {% endif %}
+    </section>
 
     <div class="poll-actions">
       <button
@@ -49,4 +106,5 @@
 
 {% block scripts %}
   <script src="{% static 'js/poll_detail.js' %}"></script>
+  <script src="{% static 'js/vote.js' %}"></script>
 {% endblock %}

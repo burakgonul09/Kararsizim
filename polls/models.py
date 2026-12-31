@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinLengthValidator, MinValueValidator
 from django.db import models
 
@@ -75,3 +76,57 @@ class Option(models.Model):
 
     def __str__(self) -> str:
         return f"{self.position}. {self.text}"
+
+
+class Vote(models.Model):
+    """A single vote cast by a guest (via signed voter_token cookie) or an authenticated user."""
+
+    poll = models.ForeignKey(
+        Poll,
+        on_delete=models.CASCADE,
+        related_name="votes",
+        verbose_name="Anket",
+    )
+    option = models.ForeignKey(
+        Option,
+        on_delete=models.CASCADE,
+        related_name="votes",
+        verbose_name="Seçenek",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="votes",
+        verbose_name="Kullanıcı",
+    )
+    voter_token = models.UUIDField(verbose_name="Ziyaretçi belirteci")
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Oy tarihi",
+    )
+
+    class Meta:
+        verbose_name = "Oy"
+        verbose_name_plural = "Oylar"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["poll", "voter_token"],
+                name="unique_vote_per_poll_token",
+            ),
+            models.UniqueConstraint(
+                fields=["poll", "user"],
+                condition=models.Q(user__isnull=False),
+                name="unique_vote_per_poll_user",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.poll_id} -> {self.option_id}"
+
+    def clean(self):
+        super().clean()
+        if self.poll_id and self.option_id and self.option.poll_id != self.poll_id:
+            raise ValidationError("Seçenek bu ankete ait değil.")

@@ -1,9 +1,13 @@
+import uuid
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
-from .models import Option, Poll
+from .models import Option, Poll, Vote
+from .views import ALREADY_VOTED_MESSAGE, VOTER_COOKIE_NAME
 
 User = get_user_model()
 
@@ -214,3 +218,239 @@ class PollTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Option.objects.create(poll=poll, text="Altıncı", position=6)
+
+
+class VoteTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            email="owner@example.com",
+            username="anket_sahibi",
+            password="StrongPassword!42",
+        )
+        self.member = User.objects.create_user(
+            email="member@example.com",
+            username="oy_veren",
+            password="StrongPassword!42",
+        )
+        self.poll = Poll.objects.create(owner=self.owner, question="Sinema mı restoran mı?")
+        self.opt1 = Option.objects.create(poll=self.poll, text="Sinema", position=1)
+        self.opt2 = Option.objects.create(poll=self.poll, text="Restoran", position=2)
+
+        self.other_poll = Poll.objects.create(owner=self.owner, question="Çay mı kahve mi?")
+        self.other_opt = Option.objects.create(poll=self.other_poll, text="Çay", position=1)
+        Option.objects.create(poll=self.other_poll, text="Kahve", position=2)
+
+        self.detail_url = reverse("polls:detail", args=[self.poll.pk])
+        self.vote_url = reverse("polls:vote", args=[self.poll.pk])
+        self.json_headers = {"HTTP_ACCEPT": "application/json"}
+
+    def test_guest_vote_via_fetch_returns_results_and_sets_signed_cookie(self):
+        response = self.client.post(
+            self.vote_url,
+            {"option": self.opt1.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["total_votes"], 1)
+        self.assertEqual(data["selected_option_id"], self.opt1.pk)
+        self.assertEqual(data["results"][0]["votes"], 1)
+        self.assertEqual(data["results"][0]["percent"], 100)
+        self.assertTrue(data["results"][0]["is_selected"])
+        self.assertEqual(data["results"][1]["votes"], 0)
+        self.assertNotIn(self.owner.email, response.content.decode())
+
+        cookie = response.cookies[VOTER_COOKIE_NAME]
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        self.assertEqual(Vote.objects.count(), 1)
+        self.assertIsNone(Vote.objects.get().user)
+
+    def test_guest_vote_without_js_redirects_to_results(self):
+        response = self.client.post(self.vote_url, {"option": self.opt2.pk})
+        self.assertRedirects(response, self.detail_url)
+        self.assertIn(VOTER_COOKIE_NAME, response.cookies)
+
+        detail_res = self.client.get(self.detail_url)
+        self.assertContains(detail_res, "%100 (1 oy)")
+        self.assertContains(detail_res, "Toplam 1 oy")
+        self.assertNotContains(detail_res, 'id="vote-form"')
+
+    def test_same_browser_second_vote_rejected(self):
+        first = self.client.post(
+            self.vote_url,
+            {"option": self.opt1.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(first.status_code, 200)
+
+        second = self.client.post(
+            self.vote_url,
+            {"option": self.opt2.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(second.json()["error"], ALREADY_VOTED_MESSAGE)
+        self.assertEqual(Vote.objects.count(), 1)
+        self.assertEqual(Vote.objects.get().option_id, self.opt1.pk)
+
+    def test_member_cannot_vote_twice_from_different_browser(self):
+        browser_a = Client()
+        browser_a.force_login(self.member)
+        first = browser_a.post(
+            self.vote_url,
+            {"option": self.opt1.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(first.status_code, 200)
+
+        browser_b = Client()
+        browser_b.force_login(self.member)
+        detail_b = browser_b.get(self.detail_url)
+        self.assertContains(detail_b, "%100 (1 oy)")
+        self.assertNotContains(detail_b, 'id="vote-form"')
+
+        second = browser_b.post(
+            self.vote_url,
+            {"option": self.opt2.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(second.json()["error"], ALREADY_VOTED_MESSAGE)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_guest_vote_then_login_on_same_browser_blocks_second_vote(self):
+        first = self.client.post(
+            self.vote_url,
+            {"option": self.opt1.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(first.status_code, 200)
+
+        self.client.force_login(self.member)
+        second = self.client.post(
+            self.vote_url,
+            {"option": self.opt2.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(second.json()["error"], ALREADY_VOTED_MESSAGE)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_owner_sees_results_before_voting_and_can_vote_once(self):
+        Vote.objects.create(
+            poll=self.poll,
+            option=self.opt2,
+            voter_token=uuid.uuid4(),
+        )
+        self.client.force_login(self.owner)
+
+        before = self.client.get(self.detail_url)
+        self.assertContains(before, "%100 (1 oy)")
+        self.assertContains(before, 'id="vote-form"')
+
+        vote_res = self.client.post(
+            self.vote_url,
+            {"option": self.opt1.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(vote_res.status_code, 200)
+        self.assertEqual(vote_res.json()["total_votes"], 2)
+
+        again = self.client.post(
+            self.vote_url,
+            {"option": self.opt2.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(again.status_code, 409)
+        self.assertEqual(Vote.objects.count(), 2)
+
+    def test_cannot_vote_with_option_from_another_poll(self):
+        response = self.client.post(
+            self.vote_url,
+            {"option": self.other_opt.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Vote.objects.count(), 0)
+
+    def test_invalid_option_and_get_request_rejected(self):
+        self.assertEqual(self.client.get(self.vote_url).status_code, 405)
+
+        bad_opt = self.client.post(
+            self.vote_url,
+            {"option": "not-an-id"},
+            **self.json_headers,
+        )
+        self.assertEqual(bad_opt.status_code, 400)
+        self.assertEqual(Vote.objects.count(), 0)
+
+    def test_results_not_in_html_source_before_voting(self):
+        for _ in range(3):
+            Vote.objects.create(
+                poll=self.poll,
+                option=self.opt1,
+                voter_token=uuid.uuid4(),
+            )
+
+        guest_client = Client()
+        response = guest_client.get(self.detail_url)
+        html = response.content.decode()
+        self.assertNotIn("%100", html)
+        self.assertNotIn("3 oy", html)
+        self.assertNotIn("Toplam 3 oy", html)
+        self.assertNotIn("result-list", html)
+        self.assertIn('id="vote-form"', html)
+
+    def test_tampered_cookie_ignored_safely(self):
+        self.client.cookies[VOTER_COOKIE_NAME] = "tampered-value:bad-sig"
+        detail = self.client.get(self.detail_url)
+        self.assertEqual(detail.status_code, 200)
+        vote_res = self.client.post(
+            self.vote_url,
+            {"option": self.opt1.pk},
+            **self.json_headers,
+        )
+        self.assertEqual(vote_res.status_code, 200)
+        self.assertEqual(Vote.objects.count(), 1)
+
+    def test_integrity_error_returns_already_voted_message(self):
+        with patch("polls.views.Vote.objects.create", side_effect=IntegrityError("dup")):
+            response = self.client.post(
+                self.vote_url,
+                {"option": self.opt1.pk},
+                **self.json_headers,
+            )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"], ALREADY_VOTED_MESSAGE)
+
+    def test_vote_db_constraints(self):
+        token = uuid.uuid4()
+        Vote.objects.create(poll=self.poll, option=self.opt1, user=self.member, voter_token=token)
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Vote.objects.create(poll=self.poll, option=self.opt2, voter_token=token)
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Vote.objects.create(
+                    poll=self.poll,
+                    option=self.opt2,
+                    user=self.member,
+                    voter_token=uuid.uuid4(),
+                )
+
+        # Multiple guest votes with different tokens are allowed
+        Vote.objects.create(poll=self.poll, option=self.opt2, user=None, voter_token=uuid.uuid4())
+        Vote.objects.create(poll=self.poll, option=self.opt2, user=None, voter_token=uuid.uuid4())
+        self.assertEqual(Vote.objects.filter(poll=self.poll).count(), 3)
+
+    def test_list_page_shows_total_votes_without_option_breakdown(self):
+        Vote.objects.create(poll=self.poll, option=self.opt1, voter_token=uuid.uuid4())
+        Vote.objects.create(poll=self.poll, option=self.opt1, voter_token=uuid.uuid4())
+        response = self.client.get(reverse("polls:list"))
+        self.assertContains(response, "2 oy")
+        self.assertNotContains(response, "%100")
+        self.assertNotContains(response, self.owner.email)

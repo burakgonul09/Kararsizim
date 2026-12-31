@@ -19,6 +19,8 @@
             <time datetime="{{ poll.created_at|date:'c' }}">{{ poll.created_at|date:"d.m.Y H:i" }}</time>
             <span aria-hidden="true">·</span>
             <span>{{ poll.options.all|length }} seçenek</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ poll.total_votes }} oy</span>
           </p>
           <details class="delete-confirm">
             <summary class="btn btn-danger">Sil</summary>
